@@ -650,7 +650,7 @@ function startInvitation(preview){
   /* ---------- bgm: starts when the invitation opens (after the shutter), top-right button turns it off and on ---------- */
   if(D.bgm){
     var bb = $('bgm'), audio = new Audio(), userOff = false, resume = false, priming = false, wanted = false, armed = false;
-    audio.loop = true; audio.preload = 'auto'; audio.src = D.bgm; bb.hidden = false;
+    try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){}   /* iPhone: keep the music audible in silent mode even though the shutter sounds use Web Audio */ audio.loop = true; audio.preload = 'auto'; audio.src = D.bgm; bb.hidden = false;
     var bgmDraw = function(){ var on = !audio.paused && !priming; bb.classList.toggle('on', on); bb.setAttribute('aria-pressed', on ? 'true' : 'false'); bb.setAttribute('aria-label', on ? '배경음악 끄기' : '배경음악 켜기'); };
     audio.addEventListener('play', bgmDraw); audio.addEventListener('pause', bgmDraw);
     /* if the browser refuses to start it by itself, the guest's next touch anywhere starts it */
