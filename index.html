@@ -634,7 +634,7 @@ function startInvitation(preview){
     };
     var gateOpen = function(){ cov.classList.add('sunup'); if(bgmStart) setTimeout(bgmStart, bgmDelay); };
     var gateUnlock = function(){ root.classList.remove('gated'); };
-    var gateDone = function(){ gate.remove(); sunL.remove(); cov.classList.remove('gated', 'focus', 'snap', 'sunup'); if(actx && actx.close){ try{ actx.close(); }catch(e){} } };
+    var gateDone = function(){ gate.remove(); sunL.remove(); cov.classList.remove('gated', 'focus', 'snap', 'sunup'); };   /* the shutter-sound AudioContext is left open on purpose: closing it makes iPhones cut off the music that has just started */
     gate.querySelector('.go').addEventListener('click', function(){
       if(going) return; going = true;
       if(bgmUnlock) bgmUnlock();   /* this tap gives the music permission to start once the invitation is open */
