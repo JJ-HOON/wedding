@@ -596,7 +596,7 @@ function startInvitation(preview){
 
   /* ---------- entry: a viewfinder first; the shutter lets the sunlight in and opens the invitation ---------- */
   var En = D.entry || {}, gated = En.show !== false, bgmUnlock = null, bgmStart = null, root = document.documentElement;
-  var bgmDelay = Math.max(0, Math.min(30, parseFloat(D.bgmDelay) || 0)) * 1000;
+  var dbgM = /[?&]dbg=([a-z0-9]*)/.exec(location.search), dbg = dbgM ? dbgM[1] : '', dbgOn = !!dbgM;   /* ?dbg= shows the music state on screen, for finding playback problems on a phone (n: no shutter sounds, p: music starts on the tap itself) */ var bgmDelay = Math.max(0, Math.min(30, parseFloat(D.bgmDelay) || 0)) * 1000;
   if(gated){
     var cov = cimg.parentNode, gate = el('div', 'gate'), sunL = el('div', 'sunl'), going = false, actx = null;
     gate.innerHTML = '<div class="hud tl">AF-S</div><div class="hud tr">RAW<span class="bat"></span></div><i class="br b1"></i><i class="br b2"></i><i class="br b3"></i><i class="br b4"></i><div class="fbox"></div><div class="txt"><div class="gnm"></div><div class="gdt"></div></div><div class="expo"><span>1/125</span><span>F2.8</span><span>ISO 200</span><span class="xd"></span></div><div class="act"><button type="button" class="go" aria-label="셔터를 눌러 청첩장 열기"></button><div class="hint">셔터를 눌러 주세요</div></div><i class="blade t"></i><i class="blade b"></i>';
@@ -614,7 +614,7 @@ function startInvitation(preview){
     try{ if('scrollRestoration' in history) history.scrollRestoration = 'manual'; }catch(e){}
     window.scrollTo(0, 0);
     gate.addEventListener('touchmove', function(e){ e.preventDefault(); }, { passive: false });
-    var snd = function(){ try{ if(!actx){ var AC = window.AudioContext || window.webkitAudioContext; if(AC) actx = new AC(); } if(actx && actx.state === 'suspended') actx.resume(); }catch(e){ actx = null; } return actx; };
+    var snd = function(){ if(dbg.indexOf('n') >= 0) return null; try{ if(!actx){ var AC = window.AudioContext || window.webkitAudioContext; if(AC) actx = new AC(); } if(actx && actx.state === 'suspended') actx.resume(); }catch(e){ actx = null; } return actx; };
     var sndClick = function(at, gain, hp){
       var n = Math.floor(actx.sampleRate * 0.045), buf = actx.createBuffer(1, n, actx.sampleRate), d = buf.getChannelData(0), k;
       for(k = 0; k < n; k++) d[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / n, 3.2);
@@ -652,7 +652,7 @@ function startInvitation(preview){
     var bb = $('bgm'), audio = new Audio(), userOff = false, resume = false, priming = false, wanted = false, armed = false;
     try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){}   /* iPhone: keep the music audible in silent mode even though the shutter sounds use Web Audio */ audio.loop = true; audio.preload = 'auto'; audio.src = D.bgm; bb.hidden = false;
     var bgmDraw = function(){ var on = !audio.paused && !priming; bb.classList.toggle('on', on); bb.setAttribute('aria-pressed', on ? 'true' : 'false'); bb.setAttribute('aria-label', on ? '배경음악 끄기' : '배경음악 켜기'); };
-    audio.addEventListener('play', bgmDraw); audio.addEventListener('pause', bgmDraw);
+    audio.addEventListener('play', bgmDraw); audio.addEventListener('pause', bgmDraw); if(dbgOn){ (function(){ var box = document.createElement('div'), ev = [], t0 = Date.now(); box.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99999;background:rgba(0,0,0,.82);color:#0f0;font:11px/1.35 monospace;padding:6px 8px;pointer-events:none;word-break:break-all'; document.body.appendChild(box); ['play','playing','pause','waiting','stalled','suspend','error','ended','emptied','abort','seeking','canplay','volumechange'].forEach(function(n){ audio.addEventListener(n, function(){ ev.push(((Date.now() - t0) / 1000).toFixed(1) + n + '@' + audio.currentTime.toFixed(1)); if(ev.length > 16) ev.shift(); }); }); setInterval(function(){ var b = audio.buffered, be = b.length ? b.end(b.length - 1).toFixed(1) : '-', as = navigator.audioSession; box.textContent = 'dbg=' + dbg + ' t=' + ((Date.now() - t0) / 1000).toFixed(0) + ' paused=' + audio.paused + ' ct=' + audio.currentTime.toFixed(1) + ' buf=' + be + ' rs=' + audio.readyState + ' ns=' + audio.networkState + ' muted=' + audio.muted + ' vol=' + audio.volume + ' err=' + (audio.error ? audio.error.code : 0) + ' | actx=' + (actx ? actx.state : 'none') + ' sess=' + (as ? as.type + '/' + as.state : 'na') + ' hidden=' + document.hidden + ' | ' + ev.join(' '); }, 500); })(); }
     /* if the browser refuses to start it by itself, the guest's next touch anywhere starts it */
     var kickOn = ['click', 'touchend', 'keydown'];
     var disarm = function(){ if(!armed) return; armed = false; kickOn.forEach(function(t){ document.removeEventListener(t, kick, true); }); };
@@ -669,7 +669,7 @@ function startInvitation(preview){
     });
     /* called inside the shutter tap: a silent play-and-pause, so the phone lets the music start a moment later */
     bgmUnlock = function(){
-      priming = true; audio.muted = true;
+      if(dbg.indexOf('p') >= 0){ wanted = true; tryPlay(); return; } priming = true; audio.muted = true;
       var settle = function(){
         priming = false;
         if(wanted){ audio.muted = false; bgmDraw(); setTimeout(function(){ if(audio.paused && !userOff) tryPlay(); }, 150); }
