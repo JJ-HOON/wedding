@@ -651,7 +651,7 @@ function startInvitation(preview){
   if(D.bgm){
     var bb = $('bgm'), audio = new Audio(), userOff = false, resume = false, priming = false, wanted = false, armed = false;
     try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){}   /* iPhone: keep the music audible in silent mode even though the shutter sounds use Web Audio */ audio.loop = true; audio.preload = 'auto'; audio.src = D.bgm; bb.hidden = false;
-    var bgmDraw = function(){ var on = !audio.paused && !priming; bb.classList.toggle('on', on); bb.setAttribute('aria-pressed', on ? 'true' : 'false'); bb.setAttribute('aria-label', on ? '배경음악 끄기' : '배경음악 켜기'); };
+    var bgmDraw = function(){ var on = !audio.paused && !priming && !audio.muted; bb.classList.toggle('on', on); bb.setAttribute('aria-pressed', on ? 'true' : 'false'); bb.setAttribute('aria-label', on ? '배경음악 끄기' : '배경음악 켜기'); };
     audio.addEventListener('play', bgmDraw); audio.addEventListener('pause', bgmDraw); if(dbgOn){ (function(){ var box = document.createElement('div'), ev = [], t0 = Date.now(); box.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99999;background:rgba(0,0,0,.82);color:#0f0;font:11px/1.35 monospace;padding:6px 8px;pointer-events:none;word-break:break-all'; document.body.appendChild(box); ['play','playing','pause','waiting','stalled','suspend','error','ended','emptied','abort','seeking','canplay','volumechange'].forEach(function(n){ audio.addEventListener(n, function(){ ev.push(((Date.now() - t0) / 1000).toFixed(1) + n + '@' + audio.currentTime.toFixed(1)); if(ev.length > 16) ev.shift(); }); }); setInterval(function(){ var b = audio.buffered, be = b.length ? b.end(b.length - 1).toFixed(1) : '-', as = navigator.audioSession; box.textContent = 'dbg=' + dbg + ' t=' + ((Date.now() - t0) / 1000).toFixed(0) + ' paused=' + audio.paused + ' ct=' + audio.currentTime.toFixed(1) + ' buf=' + be + ' rs=' + audio.readyState + ' ns=' + audio.networkState + ' muted=' + audio.muted + ' vol=' + audio.volume + ' err=' + (audio.error ? audio.error.code : 0) + ' | actx=' + (actx ? actx.state : 'none') + ' sess=' + (as ? as.type + '/' + as.state : 'na') + ' hidden=' + document.hidden + ' | ' + ev.join(' '); }, 500); })(); }
     /* if the browser refuses to start it by itself, the guest's next touch anywhere starts it */
     var kickOn = ['click', 'touchend', 'keydown'];
@@ -664,7 +664,7 @@ function startInvitation(preview){
       tryPlay();
     };
     bb.addEventListener('click', function(){
-      if(audio.paused){ userOff = false; var p; try{ p = audio.play(); }catch(e){} if(p && p.catch) p.catch(function(){ toast('음악을 재생하지 못했습니다'); }); }
+      if(audio.paused){ userOff = false; audio.muted = false; var p; try{ p = audio.play(); }catch(e){} if(p && p.catch) p.catch(function(){ toast('음악을 재생하지 못했습니다'); }); }
       else { userOff = true; disarm(); audio.pause(); }
     });
     /* called inside the shutter tap: a silent play-and-pause, so the phone lets the music start a moment later */
@@ -672,13 +672,13 @@ function startInvitation(preview){
       if(dbg.indexOf('p') >= 0){ wanted = true; tryPlay(); return; } priming = true; audio.muted = true;
       var settle = function(){
         priming = false;
-        if(wanted){ audio.muted = false; bgmDraw(); setTimeout(function(){ if(audio.paused && !userOff) tryPlay(); }, 150); }
-        else { audio.pause(); try{ audio.currentTime = 0; }catch(e){} audio.muted = false; }
+        if(wanted) bgmGo();   /* otherwise it keeps playing silently until the start time: pausing here and starting again later from a timer made iPhones drop the sound after a few seconds */
+        bgmDraw();
       };
       var p; try{ p = audio.play(); }catch(e){}
       if(p && p.then) p.then(settle, function(){ priming = false; audio.muted = false; if(wanted) tryPlay(); }); else settle();
     };
-    bgmStart = function(){ wanted = true; if(priming || userOff || !audio.paused) return; try{ audio.currentTime = 0; }catch(e){} tryPlay(); };
+    var bgmGo = function(){ if(userOff) return; try{ audio.currentTime = 0; }catch(e){} audio.muted = false; bgmDraw(); if(audio.paused) tryPlay(); }; bgmStart = function(){ wanted = true; if(priming || userOff) return; if(audio.paused || audio.muted) bgmGo(); };
     if(!preview){
       if(!gated) bgmStart();
       document.addEventListener('visibilitychange', function(){
