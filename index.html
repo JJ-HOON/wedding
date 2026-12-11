@@ -378,7 +378,10 @@ function startInvitation(preview){
     if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(ok, legacy); } else { legacy(); }
   }
   var G = D.groom || {}, B = D.bride || {}, V = D.venue || {}, W = D.wedding || {};
+  /* 주소 뒤에 ?v=2 가 붙으면 계좌번호 구역 없이 보여 준다 (공유·복사 주소도 ?v=2 유지) */
+  var noAcc = /[?&]v=2(&|#|$)/.test(location.search);
   var pageUrl = D.siteUrl || location.href.split('#')[0];
+  if(noAcc) pageUrl = pageUrl.split('#')[0].split('?')[0] + '?v=2';
 
   /* ---------- date ---------- */
   var dp = String(W.date || '').split('-').map(Number), tp = String(W.time || '0:0').split(':').map(Number);
@@ -569,7 +572,7 @@ function startInvitation(preview){
   }
 
   /* ---------- accounts ---------- */
-  var A = D.accounts || {}, al = $('accList');
+  var A = noAcc ? {} : (D.accounts || {}), al = $('accList');
   $('accTitle').textContent = A.title || '';
   [['신랑측 계좌번호', A.groomSide], ['신부측 계좌번호', A.brideSide]].forEach(function(side){
     var list = (side[1] || []).filter(function(a){ return a && a.number; }); if(!list.length) return;
